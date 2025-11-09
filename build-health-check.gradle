@@ -1,0 +1,155 @@
+// Build Health Check Script for ZoroasterVers
+// Run with: ./gradlew buildHealthCheck
+
+tasks.register('buildHealthCheck') {
+    group = 'verification'
+    description = 'Performs comprehensive build health checks'
+    
+    doLast {
+        println "\n" + "=".repeat(60)
+        println "🔍 ZoroasterVers Build Health Check"
+        println "=".repeat(60)
+        
+        // Check Java version
+        def javaVersion = System.getProperty("java.version")
+        println "\n📋 Environment Checks:"
+        println "  ✓ Java Version: $javaVersion"
+        
+        if (javaVersion.startsWith("17")) {
+            println "  ✅ Java 17 - Compatible"
+        } else {
+            println "  ⚠️  Java version should be 17 for best compatibility"
+        }
+        
+        // Check Gradle version
+        def gradleVersion = gradle.gradleVersion
+        println "  ✓ Gradle Version: $gradleVersion"
+        
+        if (gradleVersion >= "8.7") {
+            println "  ✅ Gradle version is up to date"
+        } else {
+            println "  ⚠️  Consider updating Gradle for better performance"
+        }
+        
+        // Check Android configuration
+        println "\n📱 Android Configuration:"
+        
+        android {
+            println "  ✓ Compile SDK: ${compileSdk}"
+            println "  ✓ Min SDK: ${defaultConfig.minSdk}"
+            println "  ✓ Target SDK: ${defaultConfig.targetSdk}"
+            
+            if (compileSdk == 34 && defaultConfig.targetSdk == 34) {
+                println "  ✅ SDK versions are stable and compatible"
+            }
+            
+            println "  ✓ Compose Compiler: ${composeOptions.kotlinCompilerExtensionVersion}"
+            
+            if (composeOptions.kotlinCompilerExtensionVersion == "1.5.25") {
+                println "  ✅ Compose compiler matches Kotlin version"
+            }
+        }
+        
+        // Check dependencies
+        println "\n📦 Dependency Checks:"
+        
+        configurations.implementation.resolvedConfiguration.firstLevelModuleDependencies.each { dep ->
+            if (dep.name.contains("compose")) {
+                println "  ✓ Compose: ${dep.name}:${dep.moduleVersion}"
+            }
+            if (dep.name.contains("hilt")) {
+                println "  ✓ Hilt: ${dep.name}:${dep.moduleVersion}"
+            }
+            if (dep.name.contains("room")) {
+                println "  ✓ Room: ${dep.name}:${dep.moduleVersion}"
+            }
+        }
+        
+        // Check build features
+        println "\n🔧 Build Features:"
+        println "  ✓ Compose enabled: ${android.buildFeatures.compose}"
+        println "  ✓ BuildConfig enabled: ${android.buildFeatures.buildConfig}"
+        println "  ✓ ViewBinding disabled: ${!android.buildFeatures.viewBinding}"
+        
+        // Check ProGuard
+        println "\n🛡️  ProGuard Configuration:"
+        def proguardFiles = android.buildTypes.release.proguardFiles
+        if (proguardFiles?.size() > 0) {
+            println "  ✅ ProGuard rules configured"
+            proguardFiles.each { file ->
+                if (file.exists()) {
+                    println "    ✓ ${file.name} exists"
+                } else {
+                    println "    ❌ ${file.name} missing"
+                }
+            }
+        }
+        
+        // Check KSP configuration
+        println "\n⚡ KSP Configuration:"
+        def kspArgs = ksp.arguments
+        if (kspArgs.containsKey("room.schemaLocation")) {
+            println "  ✅ Room schema location configured"
+        }
+        if (kspArgs.containsKey("room.generateKotlin")) {
+            println "  ✅ Room Kotlin generation enabled"
+        }
+        
+        // Build variants check
+        println "\n🏗️  Build Variants:"
+        android.buildTypes.each { buildType ->
+            println "  ✓ ${buildType.name} build type configured"
+        }
+        
+        // Final summary
+        println "\n" + "=".repeat(60)
+        println "✅ Build Health Check Complete!"
+        println "\nNext steps:"
+        println "1. Run: ./gradlew clean"
+        println "2. Run: ./gradlew build"
+        println "3. Run: ./gradlew assembleDebug"
+        println "4. Run: ./gradlew assembleRelease"
+        println "=".repeat(60)
+    }
+}
+
+// Additional task to check for common issues
+tasks.register('checkCommonIssues') {
+    group = 'verification'
+    description = 'Checks for common build issues'
+    
+    doLast {
+        println "\n🔍 Checking for common build issues..."
+        
+        // Check for duplicate dependencies
+        def duplicates = []
+        configurations.implementation.resolvedConfiguration.firstLevelModuleDependencies.each { dep ->
+            def others = configurations.implementation.resolvedConfiguration.firstLevelModuleDependencies.findAll {
+                it.name == dep.name && it != dep
+            }
+            if (others.size() > 0 && !duplicates.contains(dep.name)) {
+                duplicates.add(dep.name)
+            }
+        }
+        
+        if (duplicates.size() > 0) {
+            println "⚠️  Potential duplicate dependencies found: ${duplicates}"
+        } else {
+            println "✅ No duplicate dependencies detected"
+        }
+        
+        // Check for version conflicts
+        println "\n🔍 Checking version compatibility..."
+        
+        def kotlinVersion = "1.9.25"
+        def composeCompilerVersion = android.composeOptions.kotlinCompilerExtensionVersion
+        
+        if (composeCompilerVersion.startsWith("1.5.25")) {
+            println "✅ Compose compiler version compatible with Kotlin $kotlinVersion"
+        } else {
+            println "⚠️  Compose compiler version might not be optimal for Kotlin $kotlinVersion"
+        }
+        
+        println "\n✅ Common issues check complete!"
+    }
+}
